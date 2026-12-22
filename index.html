@@ -26,7 +26,7 @@
   .sidebar{width:252px;background:#0f2a17;color:#d7eadb;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20}
   .marca{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
   .marca img{display:block;width:100%;max-width:200px;height:auto}
-  .marca-sub{margin-top:14px;font-size:12.5px;font-weight:600;color:#9fc7a7}
+  .marca-sub{margin-top:14px;font-size:11.5px;font-weight:600;color:#9fc7a7;white-space:nowrap}
   .if-mark{display:grid;grid-template-columns:repeat(3,9px);gap:3px;flex-shrink:0}
   .if-mark span{width:9px;height:9px;background:var(--verde);border-radius:2px}
   .if-mark span.c{background:var(--vermelho);border-radius:50%}
@@ -224,11 +224,15 @@
   .resumo-chips{display:flex;gap:8px;flex-wrap:wrap}
   .login{position:fixed;inset:0;z-index:300;background:#0f2a17;display:none;align-items:center;justify-content:center;padding:20px}
   .login.on{display:flex}
-  .login-caixa{background:#fff;border-radius:16px;padding:32px 30px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .login-caixa{background:#fff;border-radius:16px;padding:32px 30px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
   .login-caixa img{display:block;width:230px;max-width:100%;margin:0 auto 18px}
-  .login-caixa h2{font-size:17px;text-align:center;margin-bottom:4px}
+  .login-caixa h2{font-size:15px;text-align:center;margin-bottom:4px;white-space:nowrap}
   .login-caixa p.sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 20px}
   .login-msg{min-height:18px;font-size:12.5px;color:var(--vermelho);margin:4px 0 10px}
+  .doc-suap{max-width:780px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000}
+  .doc-suap table{font-family:Arial,Helvetica,sans-serif}
+  .codigo{width:100%;min-height:160px;font-family:Consolas,monospace;font-size:12px}
+  .edital-bloco .linha2{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:8px}
   .sair{color:#9fc7a7;cursor:pointer;text-decoration:underline;font-size:12px}
 </style>
 </head>
@@ -261,6 +265,7 @@
       <a data-tela="sorteio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Sorteio</a>
       <a data-tela="didatica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Prova didática</a>
       <a data-tela="titulos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Prova de títulos</a>
+      <a data-tela="recursos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg>Recursos</a>
       <a data-tela="resultados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Resultados</a>
       <div class="menu-titulo">Gestão</div>
       <a data-tela="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Editais, áreas e vagas</a>
@@ -451,21 +456,45 @@
       <section class="tela" id="tela-resultados">
         <div class="card nao-imprime" style="margin-bottom:16px">
           <div class="barra-tela" style="border:0">
-            <div><label class="rot">Documento</label><select class="inp" id="r-tipo">
-              <option value="final">Classificação final (NF)</option>
+            <div style="min-width:300px"><label class="rot">Documento</label><select class="inp" id="r-tipo" onchange="ajustarFiltrosRel()">
+              <option value="homologacao">Homologação das inscrições</option>
+              <option value="recursos">Resultado dos recursos</option>
+              <option value="sorteio">Resultado do sorteio (ponto e ordem)</option>
+              <option value="provas">Resultado da prova didática e da prova de títulos</option>
               <option value="didatica">Resultado da prova didática</option>
               <option value="titulos">Resultado da prova de títulos</option>
-              <option value="ordem">Ordem de apresentação (sorteio)</option>
-              <option value="homologacao">Homologação das inscrições</option>
-              <option value="inscritos">Relação de inscrições recebidas</option>
+              <option value="final">Resultado final (classificação)</option>
+              <option value="inscritos">Relação de inscrições recebidas (interno)</option>
             </select></div>
-            <div><label class="rot">Área</label><select class="inp" id="r-area"></select></div>
-            <div style="min-width:150px"><label class="rot">Fase</label><select class="inp" id="r-fase"><option>Preliminar</option><option>Final</option></select></div>
+            <div style="min-width:180px"><label class="rot">Área</label><select class="inp" id="r-area"></select></div>
+            <div style="min-width:140px" id="r-fase-box"><label class="rot">Fase</label><select class="inp" id="r-fase"><option>Preliminar</option><option>Final</option></select></div>
+            <div style="min-width:220px;display:none" id="r-etapa-box"><label class="rot">Etapa do recurso</label><select class="inp" id="r-etapa"><option>Homologação das inscrições</option><option>Prova de desempenho didático</option><option>Prova de títulos</option></select></div>
             <button class="btn btn-pri" onclick="gerarRelatorio()">Gerar</button>
+            <button class="btn btn-sec" onclick="copiarHTML()" title="Copia o código para colar no modo Código-fonte do editor do SUAP">Copiar código HTML</button>
+            <button class="btn btn-sec" onclick="copiarFormatado()" title="Copia o documento formatado para colar direto no editor">Copiar formatado</button>
             <button class="btn btn-sec" onclick="window.print()">Imprimir / PDF</button>
           </div>
         </div>
+        <div class="aviso nao-imprime">O documento sai sem cabeçalho e rodapé, porque o SUAP já inclui brasão, ofício, data e assinatura eletrônica. Cadastre a <b>data do edital</b> e a <b>portaria da comissão</b> em “Editais, áreas e vagas” para completar o texto. No SUAP, abra o botão <b>Código-fonte</b> do editor e cole o código HTML, ou use “Copiar formatado” e cole direto no texto.</div>
         <div class="card"><div class="card-corpo" id="relatorio-conteudo"><div class="vazio">Escolha o documento e clique em <b>Gerar</b>.</div></div></div>
+        <div class="card nao-imprime" id="r-codigo-box" style="display:none;margin-top:16px"><div class="card-cab"><h3>Código HTML para o SUAP</h3><button class="btn btn-pri" onclick="copiarHTML()">Copiar código</button></div>
+          <div class="card-corpo"><textarea class="inp codigo" id="r-codigo" readonly></textarea></div></div>
+      </section>
+
+      <!-- ===== RECURSOS ===== -->
+      <section class="tela" id="tela-recursos">
+        <div class="aviso">Itens 4.11, 5.16, 6.10, 6.11 e 7.2 e Anexo V: recursos são enviados por e-mail no prazo do cronograma. Registre cada recurso e a decisão da comissão. O documento <b>Resultado dos recursos</b> (tela Resultados) é gerado a partir daqui.</div>
+        <div class="card">
+          <div class="barra-tela">
+            <div><label class="rot">Etapa</label><select class="inp" id="rc-etapa" onchange="renderRecursos()"><option value="">Todas</option><option>Homologação das inscrições</option><option>Prova de desempenho didático</option><option>Prova de títulos</option></select></div>
+            <div class="espaco"></div>
+            <button class="btn btn-pri" onclick="abrirRecurso()">+ Registrar recurso</button>
+          </div>
+          <div class="tab-wrap"><table class="tab">
+            <thead><tr><th>Candidato</th><th>Etapa</th><th>Recebido em</th><th>Solicitação</th><th>Decisão</th><th></th></tr></thead>
+            <tbody id="tb-recursos"></tbody>
+          </table></div>
+        </div>
       </section>
 
       <!-- ===== EDITAIS E ÁREAS ===== -->
@@ -473,10 +502,9 @@
         <div class="card" style="max-width:900px;margin-bottom:20px">
           <div class="card-cab"><h3>1. Editais</h3><button class="btn btn-sec" onclick="addEdital()">+ Adicionar edital</button></div>
           <div class="card-corpo">
-            <div class="edital-linha area-cab"><span>Nº do edital</span><span>Descrição</span><span>Ativo</span><span></span></div>
             <div id="editais-edit"></div>
             <div class="form-acoes"><button class="btn btn-pri" onclick="salvarEditaisUI()">Salvar editais</button></div>
-            <p class="ajuda">Informe só o número, ex.: <b>45/2026</b>. Edital com inscrições não pode ser removido; marque como inativo quando encerrar.</p>
+            <p class="ajuda">Número ex.: <b>45/2026</b>. Data por extenso ex.: <b>24 de abril de 2026</b>. Portaria ex.: <b>Portaria 32/2026 - BJL-GAB/BJL-DG/RET/IFBAIANO, de 9 de abril de 2026</b>. Edital com inscrições não pode ser removido; marque como inativo quando encerrar.</p>
           </div>
         </div>
         <div class="card" style="max-width:900px" id="card-areas">
@@ -508,7 +536,7 @@
 
 <script>
 /* ======================= ESTADO ======================= */
-const S = { config:{}, editais:[], edital:'', areas:[], inscricoes:[], avaliacoes:[], filtrados:[], editId:null, editEdital:'' };
+const S = { config:{}, editais:[], edital:'', areas:[], inscricoes:[], avaliacoes:[], recursos:[], filtrados:[], editId:null, editEdital:'' };
 const LOGO_COR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAArwAAAD6CAYAAABDJJQbAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAylpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDkuMS1jMDAyIDc5LmE2YTYzOTY4YSwgMjAyNC8wMy8wNi0xMTo1MjowNSAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6OUYwRjQ4Q0RBMjdFMTFFRjg4QTBFQjlGMTc2ODJFQUQiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6OUYwRjQ4Q0NBMjdFMTFFRjg4QTBFQjlGMTc2ODJFQUQiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENDIDIwMTggKFdpbmRvd3MpIj4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9InhtcC5paWQ6RTA4MjEwMjVDMjVCMTFFODhEMjZFQzcwOTRDRjFGNTUiIHN0UmVmOmRvY3VtZW50SUQ9InhtcC5kaWQ6RTA4MjEwMjZDMjVCMTFFODhEMjZFQzcwOTRDRjFGNTUiLz4gPC9yZGY6RGVzY3JpcHRpb24+IDwvcmRmOlJERj4gPC94OnhtcG1ldGE+IDw/eHBhY2tldCBlbmQ9InIiPz63lHzvAABApUlEQVR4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';
 const insc = () => S.inscricoes.filter(i => i.edital === S.edital);
 const areasEd = () => S.areas.filter(a => a.edital === S.edital);
@@ -572,6 +600,7 @@ const TELAS = {
   sorteio:['Sorteio','Ponto, ordem de apresentação, presença e entrega de títulos'],
   didatica:['Prova de desempenho didático','Barema do Anexo III por avaliador — média ≥ 60 para classificar'],
   titulos:['Prova de títulos','Barema do Anexo IV — experiência e titulação'],
+  recursos:['Recursos','Registro dos recursos (Anexo V) e decisões da comissão'],
   resultados:['Resultados e relatórios','Documentos para conferência, publicação, impressão ou PDF'],
   areas:['Editais, áreas e vagas','Cadastre o edital e, em seguida, as áreas e vagas dele']
 };
@@ -696,7 +725,7 @@ function ir(tela){
   $('titulo-tela').textContent = TELAS[tela][0];
   $('sub-tela').textContent = TELAS[tela][1];
   $('sidebar').classList.remove('aberta');
-  const R = {painel:renderPainel, lista:renderLista, areas:renderAreasEdit, homologacao:renderHomologacao, sorteio:renderSorteio, didatica:renderDidatica, titulos:renderTitulos};
+  const R = {painel:renderPainel, lista:renderLista, areas:renderAreasEdit, homologacao:renderHomologacao, sorteio:renderSorteio, didatica:renderDidatica, titulos:renderTitulos, recursos:renderRecursos, resultados:ajustarFiltrosRel};
   if (R[tela]) R[tela]();
   window.scrollTo(0,0);
 }
@@ -728,7 +757,7 @@ let iniciado = false;
 function iniciar(){
 carregando(true);
 rpc('getDadosIniciais').then(d => {
-  S.config = d.config; S.areas = d.areas; S.inscricoes = d.inscricoes; S.editais = d.editais; S.avaliacoes = d.avaliacoes;
+  S.config = d.config; S.areas = d.areas; S.inscricoes = d.inscricoes; S.editais = d.editais; S.avaliacoes = d.avaliacoes; S.recursos = d.recursos || [];
   let salvo = ''; try { salvo = localStorage.getItem('pss_edital') || ''; } catch(e) {}
   S.edital = S.editais.some(e => e.numero === salvo) ? salvo : ((S.editais.find(e => e.ativo) || S.editais[0] || {}).numero || '');
   $('usuario').innerHTML = `${esc(d.usuario)}<br><span class="sair" onclick="sairApp()">Sair</span>`;
@@ -923,7 +952,7 @@ function limparFiltros(){ $('q-texto').value=''; $('q-area').value=''; $('q-stat
 function recarregar(){
   carregando(true);
   rpc('recarregarTudo').then(d => {
-    Object.assign(S, {editais:d.editais, areas:d.areas, inscricoes:d.inscricoes, avaliacoes:d.avaliacoes});
+    Object.assign(S, {editais:d.editais, areas:d.areas, inscricoes:d.inscricoes, avaliacoes:d.avaliacoes, recursos:d.recursos||[]});
     preencherEditais(); preencherSelectsArea(); ir(telaAtiva()); carregando(false); toast('Dados atualizados');
   }).catch(erro);
 }
@@ -1005,7 +1034,7 @@ function confirmarExclusao(id){
 }
 function excluir(id){
   fecharModal(); carregando(true);
-  rpc('excluirInscricao', id).then(d => { S.inscricoes = d.inscricoes; S.avaliacoes = d.avaliacoes; ir(telaAtiva()); carregando(false); toast('Inscrição excluída'); }).catch(erro);
+  rpc('excluirInscricao', id).then(d => { S.inscricoes = d.inscricoes; S.avaliacoes = d.avaliacoes; S.recursos = d.recursos||[]; ir(telaAtiva()); carregando(false); toast('Inscrição excluída'); }).catch(erro);
 }
 
 /* ======================= HOMOLOGAÇÃO ======================= */
@@ -1242,16 +1271,20 @@ function renderAreasEdit(){
 function desenharEditais(){
   $('editais-edit').innerHTML = editaisTmp.length ? editaisTmp.map((e,ix) => {
     const trava = e._salvo && S.inscricoes.some(i=>i.edital===e.numero);
-    return `<div class="edital-linha">
-    <input class="inp" value="${esc(e.numero)}" oninput="editaisTmp[${ix}].numero=this.value" placeholder="45/2026" ${trava?'readonly title="Edital com inscrições: o número não pode ser alterado"':''}>
-    <input class="inp" value="${esc(e.descricao)}" oninput="editaisTmp[${ix}].descricao=this.value" placeholder="Ex.: Professor Substituto — Informática e Agronomia">
-    <select class="inp" onchange="editaisTmp[${ix}].ativo=this.value==='1'"><option value="1" ${e.ativo?'selected':''}>Sim</option><option value="0" ${!e.ativo?'selected':''}>Não</option></select>
-    <button class="ib perigo" title="Remover" onclick="editaisTmp.splice(${ix},1);desenharEditais()">${IC.lixo}</button></div>`;
+    return `<div class="area-bloco edital-bloco"><div class="edital-linha" style="margin:0">
+    <div><label class="rot">Nº do edital</label><input class="inp" value="${esc(e.numero)}" oninput="editaisTmp[${ix}].numero=this.value" placeholder="45/2026" ${trava?'readonly title="Edital com inscrições: o número não pode ser alterado"':''}></div>
+    <div><label class="rot">Descrição</label><input class="inp" value="${esc(e.descricao)}" oninput="editaisTmp[${ix}].descricao=this.value" placeholder="Ex.: Professor substituto — Informática e Agronomia"></div>
+    <div><label class="rot">Ativo</label><select class="inp" onchange="editaisTmp[${ix}].ativo=this.value==='1'"><option value="1" ${e.ativo?'selected':''}>Sim</option><option value="0" ${!e.ativo?'selected':''}>Não</option></select></div>
+    <div><label class="rot">&nbsp;</label><button class="ib perigo" title="Remover" onclick="editaisTmp.splice(${ix},1);desenharEditais()">${IC.lixo}</button></div></div>
+    <div class="linha2">
+      <div><label class="rot">Data do edital (por extenso)</label><input class="inp" value="${esc(e.data||'')}" oninput="editaisTmp[${ix}].data=this.value" placeholder="24 de abril de 2026"></div>
+      <div><label class="rot">Portaria da comissão</label><input class="inp" value="${esc(e.portaria||'')}" oninput="editaisTmp[${ix}].portaria=this.value" placeholder="Portaria 32/2026 - BJL-GAB/BJL-DG/RET/IFBAIANO, de 9 de abril de 2026"></div>
+    </div></div>`;
   }).join('') : '<div class="vazio">Nenhum edital cadastrado. Clique em “+ Adicionar edital”.</div>';
 }
-function addEdital(){ editaisTmp.push({numero:'',descricao:'',ativo:true}); desenharEditais(); const ins=$('editais-edit').querySelectorAll('.edital-linha input:first-child'); ins[ins.length-1].focus(); }
+function addEdital(){ editaisTmp.push({numero:'',descricao:'',ativo:true,data:'',portaria:''}); desenharEditais(); const ins=$('editais-edit').querySelectorAll('.edital-linha input'); ins[ins.length-2].focus(); }
 function salvarEditaisUI(){
-  const lista = editaisTmp.map(e => ({numero:String(e.numero||'').trim(), descricao:e.descricao, ativo:e.ativo}));
+  const lista = editaisTmp.map(e => ({numero:String(e.numero||'').trim(), descricao:e.descricao, ativo:e.ativo, data:e.data||'', portaria:e.portaria||''}));
   if (lista.some(e => !e.numero)) return toast('Informe o número de todos os editais (ou remova a linha vazia).', 'erro');
   const antigos = S.editais.map(e => e.numero);
   carregando(true);
@@ -1287,65 +1320,237 @@ function salvarAreasUI(){
   rpc('salvarAreas', S.edital, areasTmp).then(a => { S.areas = a; preencherSelectsArea(); renderAreasEdit(); carregando(false); toast('Áreas salvas para o ' + nomeEdital(S.edital), 'ok'); }).catch(erro);
 }
 
-/* ======================= RESULTADOS ======================= */
-function gerarRelatorio(){
-  const tipo = $('r-tipo').value, a = $('r-area').value, fase = $('r-fase').value;
-  const base = insc().filter(i => !a || i.area===a);
+/* ======================= RESULTADOS / DOCUMENTOS SUAP ======================= */
+const ETAPAS_REC = ['Homologação das inscrições','Prova de desempenho didático','Prova de títulos'];
+const DOC_TIPOS = {
+  homologacao: {fase:true,  titulo: f => `HOMOLOGAÇÃO ${f} DAS INSCRIÇÕES`, objeto: f => `a Homologação ${cap(f)} das Inscrições referentes`},
+  sorteio:     {fase:false, titulo: () => 'RESULTADO DO SORTEIO DOS PONTOS E DA ORDEM DE APRESENTAÇÃO DA PROVA DE DESEMPENHO DIDÁTICO', objeto: () => 'o Resultado do Sorteio dos Pontos e da Ordem de Apresentação da Prova de Desempenho Didático referente'},
+  provas:      {fase:true,  titulo: f => `RESULTADO ${f} DA PROVA DE DESEMPENHO DIDÁTICO E DA PROVA DE TÍTULOS`, objeto: f => `o Resultado ${cap(f)} da Prova de Desempenho Didático e da Prova de Títulos referente`},
+  didatica:    {fase:true,  titulo: f => `RESULTADO ${f} DA PROVA DE DESEMPENHO DIDÁTICO`, objeto: f => `o Resultado ${cap(f)} da Prova de Desempenho Didático referente`},
+  titulos:     {fase:true,  titulo: f => `RESULTADO ${f} DA PROVA DE TÍTULOS`, objeto: f => `o Resultado ${cap(f)} da Prova de Títulos referente`},
+  recursos:    {fase:false, titulo: (f,e) => `RESULTADO DA ANÁLISE DOS RECURSOS — ${e.toUpperCase()}`, objeto: (f,e) => `o Resultado da Análise dos Recursos interpostos contra a etapa de ${e} referente`},
+  final:       {fase:true,  titulo: f => f === 'FINAL' ? 'RESULTADO FINAL' : 'RESULTADO PRELIMINAR DA CLASSIFICAÇÃO', objeto: f => f === 'FINAL' ? 'o Resultado Final referente' : 'o Resultado Preliminar da Classificação referente'},
+  inscritos:   {fase:false, titulo: () => 'RELAÇÃO DE INSCRIÇÕES RECEBIDAS', objeto: () => 'a Relação de Inscrições Recebidas referente'}
+};
+function cap(s){ s = String(s||'').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+function ajustarFiltrosRel(){
+  const t = $('r-tipo').value;
+  $('r-fase-box').style.display = DOC_TIPOS[t].fase ? '' : 'none';
+  $('r-etapa-box').style.display = t === 'recursos' ? '' : 'none';
+}
+function listaE(arr){ return arr.length <= 1 ? (arr[0]||'') : arr.slice(0,-1).join(', ') + ' e ' + arr[arr.length-1]; }
+function editalExtenso(){
+  const e = S.editais.find(x => x.numero === S.edital) || {numero:S.edital};
+  const num = e.data ? String(e.numero).replace(/\/\d{4}$/, '') : e.numero;
+  return 'Edital nº ' + num + (e.data ? ', de ' + e.data : '');
+}
+
+/* --- blocos HTML com estilo inline (o editor do SUAP não aceita <style>) --- */
+const SU = {
+  p:  (html, al) => `<p style="text-align:${al||'justify'}; margin:0 0 10px 0; line-height:1.5;">${html}</p>`,
+  sub: t => `<p style="text-align:left; margin:18px 0 6px 0;"><strong>${t}</strong></p>`,
+  tab: (cols, linhas, vazio) => {
+    const th = cols.map(c => `<th style="border:1px solid #000000; padding:6px 8px; background-color:#e7e6e6; text-align:center; vertical-align:middle; width:${c.w}%;"><strong>${c.t}</strong></th>`).join('');
+    const tr = linhas.length ? linhas.map(l => '<tr>' + l.map((v,ix) =>
+      `<td style="border:1px solid #000000; padding:6px 8px; text-align:${cols[ix].al||'center'}; vertical-align:middle;">${v}</td>`).join('') + '</tr>').join('')
+      : `<tr><td colspan="${cols.length}" style="border:1px solid #000000; padding:6px 8px; text-align:center;">${vazio||'Não há candidatos nesta condição.'}</td></tr>`;
+    return `<table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse; margin:0 0 14px 0; font-size:10pt;"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+  }
+};
+const sitTxt = (forte, detalhe) => `<strong>${forte}</strong>${detalhe ? `<br><span style="font-size:9pt;">${esc(detalhe)}</span>` : ''}`;
+
+function montarDocumento(){
+  const tipo = $('r-tipo').value, a = $('r-area').value, fase = $('r-fase').value.toUpperCase(), etapa = $('r-etapa').value;
+  const def = DOC_TIPOS[tipo];
+  const base = insc().filter(i => !a || i.area === a);
   const areas = Array.from(new Set(base.map(i=>i.area))).sort((x,y)=>x.localeCompare(y));
-  const TIT_DOC = {
-    final:'Resultado ' + fase.toLowerCase() + ' — classificação final',
-    didatica:'Resultado ' + fase.toLowerCase() + ' da prova de desempenho didático',
-    titulos:'Resultado ' + fase.toLowerCase() + ' da prova de títulos',
-    ordem:'Ponto sorteado e ordem de apresentação da prova de desempenho didático',
-    homologacao:'Homologação ' + fase.toLowerCase() + ' das inscrições',
-    inscritos:'Relação de inscrições recebidas'
-  }[tipo];
-  let html = `<div class="rel-cab"><img src="${LOGO_COR}" alt="IF Baiano"><div><h2>${esc(S.config.instituicao)} — ${esc(S.config.campus)}</h2>
-    <p>${esc(S.config.titulo)} · ${esc(nomeEdital(S.edital))}</p><p><b>${esc(TIT_DOC)}</b></p></div></div>`;
-  if (!areas.length) html += '<div class="vazio">Nenhuma inscrição para os filtros escolhidos.</div>';
-  const tab = (cab, linhas) => `<table class="rel-tab"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.length?linhas.join(''):`<tr><td colspan="${cab.length}" style="text-align:center;color:#6b7280">Nenhum candidato nesta condição.</td></tr>`}</tbody></table>`;
+  const nomesAr = (a ? [a] : (areas.length ? areas : nomesAreas()));
+  const ed = S.editais.find(x => x.numero === S.edital) || {};
   const porNome = (x,y) => norm(x.nome).localeCompare(norm(y.nome));
+  const avisos = [];
+
+  let h = '';
+  h += SU.p(`<strong>${def.titulo(fase, etapa)}</strong>`, 'center');
+  h += SU.p(`PROCESSO SELETIVO SIMPLIFICADO PARA CONTRATAÇÃO DE<br>PROFESSOR(A)&nbsp;SUBSTITUTO(A) DE ${esc(listaE(nomesAr).toUpperCase())}`, 'center');
+  h += SU.p(`CAMPUS BOM JESUS DA LAPA — ${esc(editalExtenso().toUpperCase())}`, 'center');
+  h += '<p>&nbsp;</p>';
+  h += SU.p(`A Comissão responsável pelo Processo Seletivo Simplificado para contratação de Professor(a)&nbsp;Substituto(a) de ${esc(listaE(nomesAr))} no âmbito do Instituto Federal Baiano – Campus Bom Jesus da Lapa${ed.portaria ? ', constituída pela ' + esc(ed.portaria) : ''}, torna ${def.objeto(fase, etapa).startsWith('a ') ? 'pública' : 'público'} ${esc(def.objeto(fase, etapa))} ao ${esc(editalExtenso())}.`);
+  h += '<p>&nbsp;</p>';
+
+  const multi = areas.length > 1;
+  if (!areas.length) h += SU.p('Não há inscrições para os filtros escolhidos.', 'center');
 
   areas.forEach(ar => {
-    const g = base.filter(i=>i.area===ar), ao = areaObj(ar);
-    html += `<div class="rel-area">${esc(ar)}${ao?` — ${ao.vagas} vaga(s)`:''}</div>`;
-    if (tipo === 'inscritos') {
-      html += tab(['#','Nº inscrição','Nome','CPF','Titulação','Recebido em','Documentação'],
-        g.slice().sort(porNome).map((i,ix)=>`<tr><td>${ix+1}</td><td>${esc(i.numero)}</td><td>${esc(i.nome)}</td><td>${mascararCpf(i.cpf)}</td><td>${esc(i.titulacao)}</td><td>${fmtData(i.dataEmail)}</td><td>${esc(i.status)}</td></tr>`));
-    } else if (tipo === 'homologacao') {
-      html += tab(['Nº inscrição','Nome','CPF','Situação','Motivo'],
-        g.filter(i=>i.homologacao!=='Pendente').sort(porNome).map(i=>`<tr><td>${esc(i.numero)}</td><td>${esc(i.nome)}</td><td>${mascararCpf(i.cpf)}</td><td><b>${esc(i.homologacao)}</b></td><td>${esc(i.motivo)||'—'}</td></tr>`));
-    } else if (tipo === 'ordem') {
-      html += `<p style="margin:0 0 8px;font-size:12.5px">Ponto sorteado: <b>${esc(ao && ao.pontoSorteado || 'não informado')}</b></p>`;
-      html += tab(['Ordem','Nº inscrição','Nome','Horário'],
-        g.filter(i=>i.homologacao==='Deferida' && i.sorteioPresente==='Sim').sort((x,y)=>(Number(x.ordem)||999)-(Number(y.ordem)||999))
-         .map(i=>`<tr><td>${esc(i.ordem)||'—'}</td><td>${esc(i.numero)}</td><td>${esc(i.nome)}</td><td>${esc(i.horario)||'—'}</td></tr>`));
-    } else if (tipo === 'didatica') {
-      const L = g.filter(i=>i.homologacao==='Deferida').map(i=>({i, s:situacao(i), dd:notaDD(i)}))
-        .filter(x => x.dd !== null || x.s.elim).sort((x,y)=>(y.dd||0)-(x.dd||0) || porNome(x.i,y.i));
-      html += tab(['Nº inscrição','Nome','Nota (média da banca)','Situação'],
-        L.map(x=>`<tr><td>${esc(x.i.numero)}</td><td>${esc(x.i.nome)}</td><td>${fmtN(x.dd)}</td><td>${x.s.cod==='classificado'?'Classificado(a) para a prova de títulos':esc(x.s.motivo||x.s.txt)}</td></tr>`));
-    } else if (tipo === 'titulos') {
-      const L = g.map(i=>({i, s:situacao(i)})).filter(x=>x.s.cod==='classificado').sort((x,y)=>y.s.pt-x.s.pt || porNome(x.i,y.i));
-      html += tab(['Nº inscrição','Nome','Experiência','Titulação','Pontuação (PT)'],
-        L.map(x=>{ const exp = x.i.titulosEntregues==='Não' ? 0 : Math.min(Number(x.i.expMeses)||0, EXP_MAX);
-          const tit = x.i.titulosEntregues==='Não' ? 'Títulos não entregues (item 6.8)' : (TIT.filter(t=>x.i[t.k]).map(t=>t.t).join(', ') || '—');
-          return `<tr><td>${esc(x.i.numero)}</td><td>${esc(x.i.nome)}</td><td>${fmtN(exp)}</td><td>${esc(tit)}</td><td><b>${fmtN(x.s.pt)}</b></td></tr>`; }));
+    const g = base.filter(i => i.area === ar), ao = areaObj(ar);
+    if (multi || tipo === 'final' || tipo === 'sorteio') h += SU.sub(`ÁREA: ${esc(ar.toUpperCase())}${ao ? ` — ${ao.vagas} VAGA(S)` : ''}`);
+
+    if (tipo === 'homologacao') {
+      const pend = g.filter(i => i.homologacao === 'Pendente').length;
+      if (pend) avisos.push(`${ar}: ${pend} inscrição(ões) ainda pendente(s) de homologação não aparecem no documento.`);
+      h += SU.tab([{t:'CANDIDATOS(AS)',w:45},{t:'CPF',w:20},{t:'SITUAÇÃO DA INSCRIÇÃO',w:35}],
+        g.filter(i => i.homologacao !== 'Pendente').sort(porNome).map(i => [esc(i.nome), mascararCpf(i.cpf),
+          i.homologacao === 'Deferida' ? sitTxt('DEFERIDA') : sitTxt('INDEFERIDA', i.motivo)]));
+
+    } else if (tipo === 'sorteio') {
+      h += SU.p(`<strong>Ponto sorteado:</strong> ${esc(ao && ao.pontoSorteado || 'não informado')}`, 'left');
+      const pres = g.filter(i => i.homologacao === 'Deferida' && i.sorteioPresente === 'Sim').sort((x,y)=>(Number(x.ordem)||999)-(Number(y.ordem)||999));
+      const aus = g.filter(i => i.homologacao === 'Deferida' && i.sorteioPresente === 'Não').sort(porNome);
+      const semInfo = g.filter(i => i.homologacao === 'Deferida' && !i.sorteioPresente).length;
+      if (semInfo) avisos.push(`${ar}: ${semInfo} candidato(s) deferido(s) sem presença no sorteio informada.`);
+      h += SU.tab([{t:'ORDEM',w:12},{t:'CANDIDATO(A)',w:48},{t:'CPF',w:20},{t:'HORÁRIO',w:20}],
+        pres.map(i => [`${esc(i.ordem)||'—'}º`, esc(i.nome), mascararCpf(i.cpf), esc(i.horario)||'—']));
+      if (aus.length) {
+        h += SU.p('<strong>Candidatos(as) ausentes no sorteio — desclassificados(as) conforme o item 5.6 do edital:</strong>', 'left');
+        h += SU.tab([{t:'CANDIDATO(A)',w:60},{t:'CPF',w:40}], aus.map(i => [esc(i.nome), mascararCpf(i.cpf)]));
+      }
+
+    } else if (tipo === 'provas' || tipo === 'didatica' || tipo === 'titulos') {
+      const L = g.filter(i => i.homologacao === 'Deferida').map(i => ({i, s:situacao(i), dd:notaDD(i)}))
+        .filter(x => tipo === 'titulos' ? x.s.cod === 'classificado' : (x.dd !== null || x.s.elim))
+        .sort((x,y) => (tipo === 'titulos' ? (y.s.pt - x.s.pt) : ((y.dd||0) - (x.dd||0))) || porNome(x.i, y.i));
+      const pendentes = g.filter(i => i.homologacao === 'Deferida' && situacao(i).cod === 'aguardando').length;
+      if (pendentes) avisos.push(`${ar}: ${pendentes} candidato(s) ainda sem nota lançada.`);
+      if (tipo === 'didatica') {
+        h += SU.tab([{t:'CANDIDATO(A)',w:40},{t:'CPF',w:18},{t:'NOTA',w:12},{t:'SITUAÇÃO',w:30}],
+          L.map(x => [esc(x.i.nome), mascararCpf(x.i.cpf), fmtN(x.dd),
+            x.s.cod === 'classificado' ? sitTxt('CLASSIFICADO(A)') : sitTxt('ELIMINADO(A)', x.s.motivo)]));
+      } else if (tipo === 'titulos') {
+        h += SU.tab([{t:'CANDIDATO(A)',w:34},{t:'CPF',w:16},{t:'EXPERIÊNCIA',w:12},{t:'TITULAÇÃO',w:12},{t:'TOTAL',w:12},{t:'OBSERVAÇÃO',w:14}],
+          L.map(x => { const sem = x.i.titulosEntregues === 'Não';
+            const exp = sem ? 0 : Math.min(Number(x.i.expMeses)||0, EXP_MAX);
+            const tit = sem ? 0 : Math.min(TIT.reduce((s,t)=>s+(x.i[t.k]?t.p:0),0), TIT_MAX);
+            return [esc(x.i.nome), mascararCpf(x.i.cpf), fmtN(exp), fmtN(tit), `<strong>${fmtN(x.s.pt)}</strong>`, sem ? 'Títulos não entregues (item 6.8)' : '—']; }));
+      } else {
+        h += SU.tab([{t:'CANDIDATO(A)',w:34},{t:'CPF',w:16},{t:'PROVA DIDÁTICA',w:13},{t:'PROVA DE TÍTULOS',w:13},{t:'SITUAÇÃO',w:24}],
+          L.map(x => [esc(x.i.nome), mascararCpf(x.i.cpf), fmtN(x.dd), x.s.cod === 'classificado' ? fmtN(x.s.pt) : '—',
+            x.s.cod === 'classificado' ? sitTxt('CLASSIFICADO(A)') : sitTxt('ELIMINADO(A)', x.s.motivo)]));
+      }
+
+    } else if (tipo === 'recursos') {
+      const R = S.recursos.filter(r => r.edital === S.edital && r.etapa === etapa)
+        .map(r => ({r, i: S.inscricoes.find(x => x.id === r.inscricao)})).filter(x => x.i && x.i.area === ar)
+        .sort((x,y) => porNome(x.i, y.i));
+      const pend = R.filter(x => x.r.decisao === 'Pendente').length;
+      if (pend) avisos.push(`${ar}: ${pend} recurso(s) ainda pendente(s) de decisão.`);
+      h += SU.tab([{t:'CANDIDATO(A)',w:32},{t:'CPF',w:16},{t:'RESULTADO',w:16},{t:'FUNDAMENTAÇÃO',w:36,al:'justify'}],
+        R.filter(x => x.r.decisao !== 'Pendente').map(x => [esc(x.i.nome), mascararCpf(x.i.cpf), `<strong>${esc(x.r.decisao.toUpperCase())}</strong>`, esc(x.r.fundamentacao)]),
+        'Não houve interposição de recursos nesta área.');
+
     } else if (tipo === 'final') {
-      const c = classificar(g.filter(i=>i.homologacao==='Deferida'));
-      const vagas = ao ? Number(ao.vagas)||0 : 0;
-      html += tab(['Class.','Nº inscrição','Nome','DD','PT','Nota final (NF)'],
-        c.classificados.map(x=>`<tr${x.pos<=vagas?' style="background:#f0f9f1"':''}><td><b>${x.pos}º</b></td><td>${esc(x.i.numero)}</td><td>${esc(x.i.nome)}</td><td>${fmtN(x.s.dd)}</td><td>${fmtN(x.s.pt)}</td><td><b>${fmtN(x.s.nf)}</b></td></tr>`));
-      const fora = c.outros.filter(x=>x.s.elim).sort((x,y)=>porNome(x.i,y.i));
-      if (fora.length) html += `<p style="font-weight:700;margin:12px 0 6px;font-size:12.5px">Não classificados</p>` +
-        tab(['Nº inscrição','Nome','Motivo'], fora.map(x=>`<tr><td>${esc(x.i.numero)}</td><td>${esc(x.i.nome)}</td><td>${esc(x.s.motivo)}</td></tr>`));
-      const pend = c.outros.filter(x=>!x.s.elim);
-      if (pend.length) html += `<p class="ajuda nao-imprime">Atenção: ${pend.length} candidato(s) ainda sem todas as etapas concluídas nesta área.</p>`;
+      const c = classificar(g.filter(i => i.homologacao === 'Deferida'));
+      const pend = c.outros.filter(x => !x.s.elim).length;
+      if (pend) avisos.push(`${ar}: ${pend} candidato(s) ainda sem todas as etapas concluídas.`);
+      h += SU.tab([{t:'CLASSIFICAÇÃO',w:13},{t:'CANDIDATO(A)',w:33},{t:'CPF',w:16},{t:'DD',w:11},{t:'PT',w:11},{t:'NOTA FINAL',w:16}],
+        c.classificados.map(x => [`<strong>${x.pos}º</strong>`, esc(x.i.nome), mascararCpf(x.i.cpf), fmtN(x.s.dd), fmtN(x.s.pt), `<strong>${fmtN(x.s.nf)}</strong>`]),
+        'Não há candidatos classificados nesta área.');
+      const fora = c.outros.filter(x => x.s.elim).sort((x,y) => porNome(x.i, y.i));
+      if (fora.length) {
+        h += SU.p('<strong>Candidatos(as) não classificados(as):</strong>', 'left');
+        h += SU.tab([{t:'CANDIDATO(A)',w:45},{t:'CPF',w:20},{t:'SITUAÇÃO',w:35}], fora.map(x => [esc(x.i.nome), mascararCpf(x.i.cpf), sitTxt('ELIMINADO(A)', x.s.motivo)]));
+      }
+
+    } else if (tipo === 'inscritos') {
+      h += SU.tab([{t:'Nº',w:8},{t:'Nº INSCRIÇÃO',w:18},{t:'CANDIDATO(A)',w:38},{t:'CPF',w:18},{t:'RECEBIDA EM',w:18}],
+        g.slice().sort(porNome).map((i,ix) => [ix+1, esc(i.numero), esc(i.nome), mascararCpf(i.cpf), fmtData(i.dataEmail)]));
     }
   });
-  if (tipo === 'final') html += `<p class="rel-rod">NF = (DD × 7 + PT × 3) ÷ 10 (item 8.1). Desempate (item 8.2): maior nota didática, maior nota de títulos, maior experiência em ensino e maior idade; havendo idoso (Lei nº 10.741/2003), a idade é o primeiro critério.</p>`;
-  html += `<div class="rel-rod">${fase === 'Preliminar' && tipo !== 'inscritos' && tipo !== 'ordem' ? 'Resultado preliminar, sujeito a recurso conforme o cronograma (Anexo VI). ' : ''}Gerado em ${new Date().toLocaleString('pt-BR')}. CPF parcialmente ocultado.</div>`;
-  $('relatorio-conteudo').innerHTML = html;
+
+  if (tipo === 'final' || tipo === 'provas') {
+    h += SU.p('<span style="font-size:9pt;">DD = Prova de Desempenho Didático; PT = Prova de Títulos. Nota Final: NF = (DD × 7 + PT × 3) ÷ 10 (item 8.1). Critérios de desempate conforme o item 8.2 do edital.</span>');
+  }
+  if (DOC_TIPOS[tipo].fase && fase === 'PRELIMINAR') {
+    h += SU.p('Caberá recurso contra este resultado preliminar, no prazo previsto no cronograma (Anexo VI), por meio do formulário do Anexo V, enviado ao endereço eletrônico indicado no edital.');
+  }
+  h += '<p>&nbsp;</p>';
+  h += SU.p(`Bom Jesus da Lapa – BA, ${new Date().toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'})}.`, 'right');
+  h += '<p>&nbsp;</p>';
+  h += SU.p('<strong>Comissão do Processo Seletivo Simplificado</strong>', 'center');
+  return { html: h, avisos };
+}
+
+let ultimoDoc = '';
+function gerarRelatorio(){
+  if (!S.edital) return toast('Selecione um edital.', 'erro');
+  const d = montarDocumento();
+  ultimoDoc = d.html;
+  $('relatorio-conteudo').innerHTML =
+    (d.avisos.length ? `<div class="aviso ambar nao-imprime">${d.avisos.map(esc).join('<br>')}</div>` : '') +
+    `<div class="doc-suap">${d.html}</div>`;
+  $('r-codigo').value = d.html;
+  $('r-codigo-box').style.display = '';
+}
+function copiarTexto(txt, html){
+  if (html && navigator.clipboard && window.ClipboardItem) {
+    return navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([txt], {type:'text/plain'})})]);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt);
+  return Promise.reject(new Error('sem clipboard'));
+}
+function copiarHTML(){
+  if (!ultimoDoc) gerarRelatorio();
+  if (!ultimoDoc) return;
+  copiarTexto(ultimoDoc).then(() => toast('Código HTML copiado. No SUAP, abra o modo "Código-fonte" do editor e cole.', 'ok'))
+    .catch(() => { const t = $('r-codigo'); t.focus(); t.select(); toast('Selecionei o código: pressione Ctrl+C para copiar.'); });
+}
+function copiarFormatado(){
+  if (!ultimoDoc) gerarRelatorio();
+  if (!ultimoDoc) return;
+  copiarTexto(ultimoDoc, ultimoDoc).then(() => toast('Documento copiado com formatação. Cole direto no editor do SUAP (Ctrl+V).', 'ok'))
+    .catch(() => copiarHTML());
+}
+
+/* ======================= RECURSOS ======================= */
+function renderRecursos(){
+  const e = $('rc-etapa').value;
+  const L = S.recursos.filter(r => r.edital === S.edital && (!e || r.etapa === e))
+    .map(r => ({r, i: S.inscricoes.find(x => x.id === r.inscricao)})).filter(x => x.i)
+    .sort((x,y) => String(y.r.data).localeCompare(String(x.r.data)));
+  const cor = d => d === 'Deferido' ? 'b-ok' : d === 'Indeferido' ? 'b-elim' : d === 'Pendente' ? 'b-cinza' : 'b-pend';
+  $('tb-recursos').innerHTML = L.length ? L.map(x => `<tr>
+    <td class="nome-cel"><b>${esc(x.i.nome)}</b><small>${esc(x.i.numero)} · ${esc(x.i.area)}</small></td>
+    <td>${esc(x.r.etapa)}</td>
+    <td style="white-space:nowrap">${fmtData(x.r.data)||'—'}</td>
+    <td style="max-width:320px"><small>${esc(x.r.solicitacao)||'—'}</small></td>
+    <td><span class="badge ${cor(x.r.decisao)}">${esc(x.r.decisao)}</span></td>
+    <td><div class="acoes"><button class="ib" title="Editar" onclick="abrirRecurso('${x.r.id}')">${IC.edit}</button>
+      <button class="ib perigo" title="Excluir" onclick="confirmarExcluirRecurso('${x.r.id}')">${IC.lixo}</button></div></td>
+  </tr>`).join('') : '<tr><td colspan="6" class="vazio">Nenhum recurso registrado neste edital.</td></tr>';
+}
+function abrirRecurso(id){
+  const r = id ? S.recursos.find(x => x.id === id) : {etapa: $('rc-etapa').value || ETAPAS_REC[0], data: agoraISO().slice(0,10), decisao:'Pendente'};
+  if (!r) return;
+  const cands = insc().slice().sort((x,y) => norm(x.nome).localeCompare(norm(y.nome)));
+  abrirModal(id ? 'Editar recurso' : 'Registrar recurso', `
+    <div class="campo"><label class="rot">Candidato(a) <span class="obrig">*</span></label>
+      <select class="inp" id="rc-cand"><option value="">Selecione…</option>${cands.map(i => `<option value="${i.id}" ${r.inscricao===i.id?'selected':''}>${esc(i.nome)} — ${esc(i.numero)} (${esc(i.area)})</option>`).join('')}</select></div>
+    <div class="linha c2">
+      <div class="campo"><label class="rot">Etapa contestada <span class="obrig">*</span></label>
+        <select class="inp" id="rc-etp">${ETAPAS_REC.map(e => `<option ${r.etapa===e?'selected':''}>${e}</option>`).join('')}</select></div>
+      <div class="campo"><label class="rot">Recebido em</label><input class="inp" id="rc-data" type="date" value="${esc(r.data)}"></div>
+    </div>
+    <div class="campo"><label class="rot">Solicitação (resumo do pedido do candidato)</label><textarea class="inp" id="rc-sol">${esc(r.solicitacao||'')}</textarea></div>
+    <div class="campo"><label class="rot">Decisão da comissão</label>
+      <select class="inp" id="rc-dec">${['Pendente','Deferido','Parcialmente deferido','Indeferido'].map(d => `<option ${r.decisao===d?'selected':''}>${d}</option>`).join('')}</select></div>
+    <div class="campo"><label class="rot">Fundamentação da decisão (sai no documento do SUAP)</label><textarea class="inp" id="rc-fund" placeholder="Ex.: Recurso deferido. O(a) candidato(a) apresentou a ficha de inscrição assinada no prazo (item 4.2).">${esc(r.fundamentacao||'')}</textarea></div>
+    <p class="ajuda">Se o recurso for deferido, corrija também a etapa correspondente (homologação, barema ou títulos): os resultados finais usam os dados atualizados. Item 6.11: não se aceitam novos documentos em recurso contra a prova de títulos.</p>`,
+    [['Cancelar','btn-sec','fecharModal()'], ['Salvar recurso','btn-pri',`salvarRecursoUI('${id||''}')`]]);
+}
+function salvarRecursoUI(id){
+  const r = { id: id || '', inscricao: $('rc-cand').value, etapa: $('rc-etp').value, data: $('rc-data').value,
+    solicitacao: $('rc-sol').value, decisao: $('rc-dec').value, fundamentacao: $('rc-fund').value };
+  if (!r.inscricao) return toast('Selecione o candidato.', 'erro');
+  if (r.decisao !== 'Pendente' && !r.fundamentacao.trim()) return toast('Informe a fundamentação da decisão.', 'erro');
+  carregando(true);
+  rpc('salvarRecurso', r).then(l => { S.recursos = l; fecharModal(); renderRecursos(); carregando(false); toast('Recurso salvo', 'ok'); }).catch(erro);
+}
+function confirmarExcluirRecurso(id){
+  const r = S.recursos.find(x => x.id === id); if (!r) return;
+  abrirModal('Excluir recurso', `<p>Excluir este recurso (${esc(r.etapa)})?</p>`,
+    [['Cancelar','btn-sec','fecharModal()'], ['Excluir','btn-perigo',`excluirRecursoUI('${id}')`]]);
+}
+function excluirRecursoUI(id){
+  fecharModal(); carregando(true);
+  rpc('excluirRecurso', id).then(l => { S.recursos = l; renderRecursos(); carregando(false); toast('Recurso excluído'); }).catch(erro);
 }
 
 /* ======================= MODAL ======================= */
