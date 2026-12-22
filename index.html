@@ -338,7 +338,17 @@
             </div></div>
 
             <div class="card secao"><div class="card-corpo">
-              <div class="secao-tit"><span class="num">3</span><h3>Documentos anexados (item 4.2)</h3></div>
+              <div class="secao-tit"><span class="num">3</span><h3>Formação acadêmica</h3></div>
+              <div class="campo"><label class="rot">Curso de graduação <span class="obrig">*</span></label><input class="inp" id="f-cursoGraduacao" placeholder="Ex.: Licenciatura em Computação"><div class="ajuda">Confira com a habilitação mínima exigida para a área (item 2 do edital).</div></div>
+              <div class="linha c3">
+                <div class="campo"><label class="rot">Especialização</label><input class="inp" id="f-cursoEspecializacao" placeholder="Nome do curso (opcional)"></div>
+                <div class="campo"><label class="rot">Mestrado</label><input class="inp" id="f-cursoMestrado" placeholder="Nome do curso (opcional)"></div>
+                <div class="campo"><label class="rot">Doutorado</label><input class="inp" id="f-cursoDoutorado" placeholder="Nome do curso (opcional)"></div>
+              </div>
+            </div></div>
+
+            <div class="card secao"><div class="card-corpo">
+              <div class="secao-tit"><span class="num">4</span><h3>Documentos anexados (item 4.2)</h3></div>
               <div id="lista-docs"></div>
             </div></div>
           </div>
@@ -351,7 +361,7 @@
               </div>
               <p class="ajuda" id="form-edital" style="margin:-4px 0 12px"></p>
               <div class="status-box pend" id="status-box"><b id="status-txt">Pendente</b><span id="status-sub"></span></div>
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Documentos obrigatórios</span><span id="prog-txt">0/6</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Documentos obrigatórios</span><span id="prog-txt">0/5</span></div>
               <div class="barra"><div id="prog-barra" style="width:0"></div></div>
               <p style="font-weight:600;font-size:13px;margin:16px 0 4px">Pendências</p>
               <ul class="pend-lista" id="pend-lista"></ul>
@@ -572,8 +582,7 @@ const BAREMA = [
 ];
 
 const DOCS = [
-  {k:'ficha', l:'F', t:'Ficha de inscrição (Anexo I) completamente preenchida', d:'Todos os campos do Anexo I preenchidos.'},
-  {k:'fichaAssinada', l:'F', t:'Ficha de inscrição assinada', d:'Assinatura do(a) candidato(a) na ficha.'},
+  {k:'ficha', l:'F', t:'Ficha de inscrição (Anexo I) preenchida e assinada', d:'Todos os campos do Anexo I preenchidos e assinatura do(a) candidato(a).'},
   {k:'diploma', l:'a', t:'Diploma, certificado ou declaração da graduação', d:'Diploma, certificado de conclusão, atestado ou declaração de previsão de conclusão (Súmula 266/STJ) na área do processo seletivo.'},
   {k:'historico', l:'b', t:'Histórico escolar da graduação', d:''},
   {k:'identidade', l:'c', t:'Documento oficial de identificação com foto', d:''},
@@ -581,7 +590,7 @@ const DOCS = [
   {k:'tituloDiploma', l:'e', t:'Diploma/certificado da pós-graduação (opcional)', d:'Especialização, mestrado ou doutorado na área. Não elimina (item 4.5) — serve à Prova de Títulos.', pos:true},
   {k:'tituloHistorico', l:'e', t:'Histórico escolar da pós-graduação (opcional)', d:'Histórico correspondente ao título apresentado.', pos:true}
 ];
-const OBRIG = ['ficha','fichaAssinada','diploma','historico','identidade','cpfDoc'];
+const OBRIG = ['ficha','diploma','historico','identidade','cpfDoc'];
 const SEM_POS = 'Somente graduação';
 
 const IC = {
@@ -873,7 +882,7 @@ function atualizarResumo(){
   const tit = $('f-tituloDiploma').checked && $('f-tituloHistorico').checked;
   $('titulos-info').textContent = semPos ? 'Títulos (alínea e): não se aplica.' : (tit ? 'Títulos (alínea e): apresentados.' : 'Títulos (alínea e): não apresentados — não elimina (item 4.5).');
 }
-const CAMPOS_FORM = ['dataEmail','nome','cpf','nascimento','email','telefone','titulacao','pcd','atendimento'];
+const CAMPOS_FORM = ['dataEmail','nome','cpf','nascimento','email','telefone','titulacao','pcd','atendimento','cursoGraduacao','cursoEspecializacao','cursoMestrado','cursoDoutorado'];
 function novoFormulario(){
   S.editId = null; S.editEdital = '';
   $('form-edital').textContent = nomeEdital(S.edital);
@@ -894,7 +903,7 @@ function editar(id){
   $('form-edital').textContent = nomeEdital(i.edital);
   CAMPOS_FORM.forEach(k => $('f-'+k).value = i[k]||'');
   setArea(i.area);
-  DOCS.forEach(d => $('f-'+d.k).checked = !!i[d.k]);
+  DOCS.forEach(d => $('f-'+d.k).checked = d.k === 'ficha' ? !!(i.ficha && i.fichaAssinada) : !!i[d.k]);
   $('form-titulo').textContent = 'Editar inscrição';
   $('form-numero').textContent = i.numero;
   $('btn-salvar').lastChild.textContent = 'Salvar alterações';
@@ -904,6 +913,7 @@ function coletar(){
   const o = { id: S.editId || '' };
   CAMPOS_FORM.concat(['area']).forEach(k => o[k] = $('f-'+k).value);
   DOCS.forEach(d => o[d.k] = $('f-'+d.k).checked);
+  o.fichaAssinada = o.ficha;
   return o;
 }
 function salvar(){
@@ -916,6 +926,7 @@ function salvar(){
   if (!o.email.trim()) return toast('Informe o e-mail do candidato.', 'erro');
   if (!o.area) return toast('Selecione a área.', 'erro');
   if (!o.titulacao) return toast('Informe a titulação.', 'erro');
+  if (!o.cursoGraduacao.trim()) { $('f-cursoGraduacao').focus(); return toast('Informe o curso de graduação.', 'erro'); }
   carregando(true); $('btn-salvar').disabled = true;
   rpc('salvarInscricao', o).then(r => {
     S.inscricoes = r.inscricoes; preencherSelectsArea();
@@ -999,6 +1010,10 @@ function detalhes(id){
       <dt>Homologação</dt><dd>${esc(i.homologacao)}${i.motivo?' — '+esc(i.motivo):''}</dd>
       <dt>Área</dt><dd>${esc(i.area)}</dd>
       <dt>Titulação</dt><dd>${esc(i.titulacao)}</dd>
+      <dt>Graduação</dt><dd>${esc(i.cursoGraduacao)||'—'}</dd>
+      ${i.cursoEspecializacao?`<dt>Especialização</dt><dd>${esc(i.cursoEspecializacao)}</dd>`:''}
+      ${i.cursoMestrado?`<dt>Mestrado</dt><dd>${esc(i.cursoMestrado)}</dd>`:''}
+      ${i.cursoDoutorado?`<dt>Doutorado</dt><dd>${esc(i.cursoDoutorado)}</dd>`:''}
       <dt>CPF</dt><dd>${esc(i.cpf)}</dd>
       <dt>Nascimento</dt><dd>${i.nascimento?fmtData(i.nascimento)+(idade(i)!==null?` (${idade(i)} anos)`:''):'—'}</dd>
       <dt>E-mail</dt><dd>${esc(i.email)}</dd>
@@ -1045,7 +1060,7 @@ function renderHomologacao(){
   $('h-resumo').innerHTML = `<span class="badge b-ok">${c('Deferida')} deferida(s)</span><span class="badge b-elim">${c('Indeferida')} indeferida(s)</span><span class="badge b-cinza">${c('Pendente')} pendente(s)</span>`;
   $('tb-homolog').innerHTML = L.length ? L.map(i => `<tr data-id="${i.id}">
     <td><span class="badge b-cinza">${esc(i.numero)}</span></td>
-    <td class="nome-cel"><b>${esc(i.nome)}</b><small>${esc(i.titulacao)}</small></td>
+    <td class="nome-cel"><b>${esc(i.nome)}</b><small>Graduação: ${esc(i.cursoGraduacao)||'—'}${i.titulacao && i.titulacao!=='Somente graduação' ? ' · '+esc(i.titulacao) : ''}</small></td>
     <td>${esc(i.area)}</td>
     <td>${badgeStatus(i.status)}${i.pendencias?`<br><small style="color:var(--muted)">${esc(i.pendencias)}</small>`:''}</td>
     <td><select class="inp h-sel" onchange="this.closest('tr').querySelector('.h-mot').style.visibility=this.value==='Indeferida'?'visible':'hidden'">
