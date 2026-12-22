@@ -856,7 +856,7 @@ function atualizarResumo(){
   const semPos = $('f-titulacao').value === SEM_POS;
   DOCS.forEach(d => {
     const el = $('doc-'+d.k), cb = $('f-'+d.k);
-    const desab = d.pos && semPos;
+    const desab = !!(d.pos && semPos);
     cb.disabled = desab; if (desab) cb.checked = false;
     el.classList.toggle('desab', desab);
     el.classList.toggle('marcado', cb.checked);
