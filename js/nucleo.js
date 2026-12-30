@@ -1,280 +1,276 @@
-/* =====================================================================
-   NÚCLEO DO SISTEMA — login, sessão, módulos, navegação e utilitários.
-   Cada módulo fica em js/<modulo>.js e se registra com registrarModulo().
-   ===================================================================== */
+/**
+ * ============================================================
+ *  NÚCLEO DO SISTEMA — IF Baiano Campus Bom Jesus da Lapa
+ *  Login, sessões, módulos e permissões. Todas as chamadas da página
+ *  (GitHub Pages) chegam por doPost e são encaminhadas ao módulo certo.
+ *
+ *  Para criar um novo módulo:
+ *   1) acrescente-o em MODULOS (abaixo);
+ *   2) crie o arquivo .gs do módulo com funções que chamem auth_(tk, 'id-do-modulo');
+ *   3) registre as funções públicas em API_ (abaixo);
+ *   4) crie o js/<modulo>.js na página e inclua-o no index.html.
+ * ============================================================
+ */
 
-const SISTEMA = {
-  nome: 'Sistema de Gestão',
-  sub: 'IF Baiano — Campus Bom Jesus da Lapa',
-  /* Endereço da implantação do Apps Script (termina em /exec). */
-  API_URL: 'https://script.google.com/macros/s/AKfycbwabcb77nv2KRimXwcXCmsr7lZwULBCHkdfebaYKDAaHdKJCmN2HrByj8redCEZQX0/exec'
+const NUCLEO = {
+  PLANILHA_ID: '',   // vazio = planilha vinculada ao script (guarda usuários e permissões)
+  URL_SISTEMA: 'https://nagplapa-dot.github.io/pss-lapa/',
+  SESSAO_SEG: 6 * 60 * 60   // sessão de 6 horas sem uso
 };
 
-/* ======================= UTILITÁRIOS ======================= */
-const $ = id => document.getElementById(id);
-const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const r2 = x => Math.round(x*100)/100;
-const fmtN = x => (x===null||x===undefined||x==='') ? '—' : Number(x).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtR = x => (x===null||x===undefined||x==='' || isNaN(Number(x))) ? '—' : Number(x).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function fmtData(iso){
-  const m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
-  return m ? `${m[3]}/${m[2]}/${m[1]}${m[4]?' '+m[4]+':'+m[5]:''}` : '';
-}
-function agoraISO(){
-  const d = new Date(), p = n => String(n).padStart(2,'0');
-  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-function norm(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
-function guardar(k, v){ try { localStorage.setItem(k, v); } catch(e) {} }
-function lerGuardado(k){ try { return localStorage.getItem(k) || ''; } catch(e) { return ''; } }
+/** Módulos do sistema. O id é o que vai na coluna "Módulos" da aba Usuários. */
+const MODULOS = [
+  { id: 'pss', nome: 'Processo Seletivo', descricao: 'Professor substituto: inscrições, homologação, provas, recursos e resultados' },
+  { id: 'orcamento', nome: 'Orçamento', descricao: 'Dotações, contratos e empenhos, despesas, receita própria e materiais' },
+  { id: 'frequencia', nome: 'Folhas de Frequência', descricao: 'Controle de entrega das folhas por setor e geração dos PDFs no SIPPAG' }
+];
 
-const IC = {
-  ver:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
-  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="m4 7 8 6 8-6"/></svg>',
-  lixo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
-  barema:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
-  mais:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
-  planilha:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
-  modulos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
-  usuarios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-  cadeado:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
-};
+const ABA_USUARIOS = 'Usuários';
+const CAB_USUARIOS = ['Nome', 'Login', 'Senha', 'Ativo', 'Módulos', 'Administrador'];
+const ABA_ACESSOS = 'Acessos';
 
-/* ======================= COMUNICAÇÃO COM O SERVIDOR ======================= */
-let TOKEN = lerSessao();
-function lerSessao(){ try { return sessionStorage.getItem('pss_tk') || ''; } catch(e) { return ''; } }
-const DENTRO_DO_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
-function rpc(fn, ...args){
-  const a = fn === 'entrar' ? args : [TOKEN].concat(args);
-  if (DENTRO_DO_GOOGLE) {
-    return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+let USUARIO_ATUAL = '';
+let SESSAO_ATUAL = null;
+
+/* ============================ WEB ============================ */
+
+function doGet() {
+  const url = NUCLEO.URL_SISTEMA;
+  return HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial;padding:40px;text-align:center">' +
+    '<p>O sistema é acessado pelo endereço:</p>' +
+    '<p><a href="' + url + '" target="_top" style="font-size:18px">' + url + '</a></p></div>')
+    .setTitle('Sistema — IF Baiano Campus Bom Jesus da Lapa');
+}
+
+/** Funções que a página pode chamar. As de cada módulo conferem a permissão dentro delas. */
+function API_() {
+  return {
+    // núcleo
+    entrar: entrar, sair: sair, sessao: sessao,
+    listarUsuarios: listarUsuarios, salvarUsuario: salvarUsuario, excluirUsuario: excluirUsuario,
+    // módulo Processo Seletivo (pss)
+    getDadosIniciais: getDadosIniciais, recarregarTudo: recarregarTudo,
+    salvarInscricao: salvarInscricao, excluirInscricao: excluirInscricao, salvarCampos: salvarCampos,
+    enviarConfirmacao: enviarConfirmacao, salvarAvaliacao: salvarAvaliacao, excluirAvaliacao: excluirAvaliacao,
+    salvarEditais: salvarEditais, salvarAreas: salvarAreas, salvarPontoSorteado: salvarPontoSorteado,
+    salvarRecurso: salvarRecurso, excluirRecurso: excluirRecurso,
+    // módulo Orçamento
+    orcDados: orcDados, orcSalvar: orcSalvar, orcExcluir: orcExcluir,
+    // módulo Folhas de Frequência
+    freqEstado: freqEstado, freqRegistrar: freqRegistrar, freqDesfazer: freqDesfazer, freqServidores: freqServidores,
+    freqSalvarSiape: freqSalvarSiape, freqExcluirServidorPdf: freqExcluirServidorPdf, freqHistorico: freqHistorico
+  };
+}
+
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const fn = API_()[req.fn];
+    if (!fn) throw new Error('Operação inválida.');
+    out = { ok: true, data: fn.apply(null, Array.isArray(req.args) ? req.args : []) };
+  } catch (err) {
+    out = { ok: false, erro: String(err && err.message ? err.message : err) };
   }
-  return fetch(SISTEMA.API_URL, {
-    method: 'POST', redirect: 'follow', credentials: 'omit',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ fn: fn, args: a })
-  })
-  .then(r => { if (!r.ok) throw new Error('Falha de comunicação com o servidor (' + r.status + ').'); return r.json(); })
-  .catch(e => { if (e instanceof SyntaxError || e instanceof TypeError) throw new Error('Não foi possível conectar ao servidor. Verifique a internet e o endereço da implantação.'); throw e; })
-  .then(j => { if (!j.ok) throw new Error(j.erro); return j.data; });
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* ======================= AVISOS, CARREGANDO E MODAL ======================= */
-function carregando(on){ $('carregando').classList.toggle('on', on); }
-let tTimer;
-function toast(msg, tipo){
-  const t = $('toast'); t.textContent = msg; t.className = 'toast on ' + (tipo||'');
-  clearTimeout(tTimer); tTimer = setTimeout(()=> t.className='toast', 4500);
+/** Rode pelo editor depois de atualizar o código: cria/atualiza as abas de todos os módulos. */
+function configurar() {
+  garantirUsuarios_();
+  garantirEstrutura_();          // Processo Seletivo
+  mapa_(aba_(ABAS.INSC));
+  orcGarantir_();                // Orçamento (cria a planilha do módulo, se ainda não existir)
 }
-function erro(e){
-  carregando(false);
-  const msg = String(e && e.message || e).replace(/^Error:\s*/,'');
-  if (msg.indexOf('SESSAO_EXPIRADA') >= 0) { mostrarLogin('Sua sessão expirou. Entre novamente.'); return; }
-  if (msg.indexOf('SEM_PERMISSAO') >= 0) { toast(msg.replace(/^SEM_PERMISSAO:\s*/,''), 'erro'); abrirInicio(); return; }
-  toast(msg, 'erro');
+
+/* ============================ SESSÃO ============================ */
+
+function entrar(login, senha) {
+  garantirUsuarios_();
+  login = String(login || '').trim().toLowerCase();
+  senha = String(senha || '');
+  const lista = lerUsuarios_();
+  if (!lista.length) throw new Error('Nenhum usuário cadastrado. Na planilha, aba "Usuários", preencha Nome, Login, Senha e Módulos.');
+  const u = lista.find(x => x.login === login && x.ativo);
+  const ok = u && senha !== '' &&
+    (u.senha.indexOf('sha256:') === 0 ? u.senha === 'sha256:' + hash_(login + ':' + senha) : u.senha === senha);
+  if (!ok) { Utilities.sleep(1000); throw new Error('Usuário ou senha incorretos.'); }
+  if (u.senha.indexOf('sha256:') !== 0) aba_n_(ABA_USUARIOS).getRange(u._linha, 3).setValue('sha256:' + hash_(login + ':' + senha));
+  if (!u.modulos.length && !u.admin) throw new Error('Seu usuário ainda não tem acesso a nenhum módulo. Procure o administrador do sistema.');
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  CacheService.getScriptCache().put('tk_' + token, JSON.stringify({ login: login }), NUCLEO.SESSAO_SEG);
+  USUARIO_ATUAL = u.nome + ' (' + login + ')';
+  logNucleo_('Login', '');
+  return Object.assign({ token: token }, infoSessao_(u));
 }
-function abrirModal(tit, corpo, botoes, tam){
-  $('modal-caixa').className = 'modal' + (tam ? ' ' + tam : '');
-  $('modal-tit').textContent = tit; $('modal-corpo').innerHTML = corpo;
-  $('modal-rod').innerHTML = (botoes||[]).map(b => `<button class="btn ${b[1]}" onclick="${b[2]}">${esc(b[0])}</button>`).join('');
-  $('modal').classList.add('aberto');
+
+function sair(tk) {
+  if (tk) CacheService.getScriptCache().remove('tk_' + tk);
+  return true;
 }
-function fecharModal(){ $('modal').classList.remove('aberto'); }
 
-/* ======================= MÓDULOS ======================= */
-/*
-  registrarModulo({
-    id, nome, descricao, icone,          // id igual ao do servidor (Nucleo.gs → MODULOS)
-    html,                                // telas do módulo (<section class="tela" id="tela-...">)
-    topo,                                // HTML opcional no canto direito do topo (ex.: seletor de edital)
-    menu: [{grupo:'Título'}, {tela:'painel', rotulo:'Painel', icone:'<svg…>'}],
-    telas: { painel: {titulo, sub, render} },
-    inicial: 'painel',
-    abrir(),                             // carrega os dados (pode devolver uma Promise)
-    aoClicarMenu(tela)                   // opcional
-  })
-*/
-const MODULOS_JS = {};
-function registrarModulo(def){ MODULOS_JS[def.id] = def; }
+/** Usado pela página ao recarregar: devolve usuário e módulos liberados. */
+function sessao(tk) {
+  return infoSessao_(auth_(tk, null));
+}
 
-const SESSAO = { usuario: null, modulos: [], todosModulos: [] };
-let MOD = null;
+function infoSessao_(u) {
+  return {
+    usuario: { nome: u.nome, login: u.login, admin: u.admin },
+    modulos: MODULOS.filter(m => u.modulos.indexOf(m.id) >= 0),
+    todosModulos: MODULOS
+  };
+}
 
-function modulosDoUsuario(){
-  const lista = SESSAO.modulos.filter(m => MODULOS_JS[m.id]).map(m => Object.assign({}, MODULOS_JS[m.id], m));
-  if (SESSAO.usuario && SESSAO.usuario.admin && MODULOS_JS.admin) lista.push(MODULOS_JS.admin);
+/**
+ * Confere a sessão e a permissão no módulo. modulo = null só confere a sessão;
+ * 'admin' exige administrador. Sem argumento, vale 'pss' (compatibilidade com o módulo original).
+ */
+function auth_(tk, modulo) {
+  if (modulo === undefined) modulo = 'pss';
+  const cache = CacheService.getScriptCache();
+  const v = tk ? cache.get('tk_' + tk) : null;
+  if (!v) throw new Error('SESSAO_EXPIRADA');
+  const login = JSON.parse(v).login;
+  const u = lerUsuarios_().find(x => x.login === login);
+  if (!u || !u.ativo) { cache.remove('tk_' + tk); throw new Error('SESSAO_EXPIRADA'); }
+  if (modulo === 'admin' && !u.admin) throw new Error('SEM_PERMISSAO: apenas administradores podem gerenciar usuários.');
+  if (modulo && modulo !== 'admin' && u.modulos.indexOf(modulo) < 0) {
+    const m = MODULOS.find(x => x.id === modulo);
+    throw new Error('SEM_PERMISSAO: você não tem acesso ao módulo ' + (m ? m.nome : modulo) + '.');
+  }
+  cache.put('tk_' + tk, v, NUCLEO.SESSAO_SEG); // renova a sessão a cada uso
+  USUARIO_ATUAL = u.nome + ' (' + u.login + ')';
+  SESSAO_ATUAL = u;
+  return u;
+}
+
+/* ============================ USUÁRIOS (administrador) ============================ */
+
+function listarUsuarios(tk) {
+  auth_(tk, 'admin');
+  return lerUsuarios_().map(u => ({ nome: u.nome, login: u.login, ativo: u.ativo, admin: u.admin, adminExplicito: u.adminExplicito, modulos: u.modulos, temSenha: !!u.senha }));
+}
+
+function salvarUsuario(tk, d) {
+  const eu = auth_(tk, 'admin');
+  return comTrava_(() => {
+    d = d || {};
+    const lista = lerUsuarios_();
+    const original = String(d.original || '').trim().toLowerCase();
+    const login = String(d.login || '').trim().toLowerCase();
+    const nome = seguro_(String(d.nome || '').replace(/\s+/g, ' ').trim());
+    if (!nome) throw new Error('Informe o nome.');
+    if (!/^[a-z0-9._-]{3,40}$/.test(login)) throw new Error('Login inválido: use de 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaços.');
+    const existente = original ? lista.find(x => x.login === original) : null;
+    if (original && !existente) throw new Error('Usuário não encontrado. Atualize a página.');
+    if (lista.some(x => x.login === login && x !== existente)) throw new Error('Já existe um usuário com o login "' + login + '".');
+    const senha = String(d.senha || '');
+    if (!existente && senha.length < 6) throw new Error('Defina uma senha com pelo menos 6 caracteres.');
+    if (senha && senha.length < 6) throw new Error('A senha deve ter pelo menos 6 caracteres.');
+    if (existente && login !== original && !senha) throw new Error('Ao trocar o login, defina também uma nova senha.');
+    const ids = MODULOS.map(m => m.id);
+    const modulos = (Array.isArray(d.modulos) ? d.modulos : []).filter(m => ids.indexOf(m) >= 0);
+    const ativo = d.ativo !== false;
+    const admin = d.admin === true;
+    if (existente && existente.login === eu.login && (!ativo || !admin)) throw new Error('Você não pode desativar nem retirar o seu próprio acesso de administrador.');
+
+    const sh = aba_n_(ABA_USUARIOS);
+    const senhaGravada = senha ? 'sha256:' + hash_(login + ':' + senha) : existente.senha;
+    const linha = [nome, login, senhaGravada, ativo ? 'Sim' : 'Não', modulos.join(', '), admin ? 'Sim' : 'Não'];
+    if (existente) sh.getRange(existente._linha, 1, 1, linha.length).setValues([linha]);
+    else sh.appendRow(linha);
+    logNucleo_(existente ? 'Usuário alterado' : 'Usuário criado', login + ' — módulos: ' + (modulos.join(', ') || 'nenhum') + (admin ? ' — administrador' : ''));
+    SpreadsheetApp.flush();
+    return listarUsuarios(tk);
+  });
+}
+
+function excluirUsuario(tk, login) {
+  const eu = auth_(tk, 'admin');
+  return comTrava_(() => {
+    login = String(login || '').trim().toLowerCase();
+    if (login === eu.login) throw new Error('Você não pode excluir o seu próprio usuário.');
+    const u = lerUsuarios_().find(x => x.login === login);
+    if (!u) throw new Error('Usuário não encontrado.');
+    aba_n_(ABA_USUARIOS).deleteRow(u._linha);
+    logNucleo_('Usuário excluído', login);
+    SpreadsheetApp.flush();
+    return listarUsuarios(tk);
+  });
+}
+
+/* ============================ INTERNOS ============================ */
+
+function nucleoSS_() {
+  return NUCLEO.PLANILHA_ID ? SpreadsheetApp.openById(NUCLEO.PLANILHA_ID) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function aba_n_(nome) {
+  const ss = nucleoSS_();
+  return ss.getSheetByName(nome) || ss.insertSheet(nome);
+}
+
+/** Cria a aba Usuários ou acrescenta as colunas Módulos e Administrador (migração da versão anterior). */
+function garantirUsuarios_() {
+  const sh = aba_n_(ABA_USUARIOS);
+  const cab = () => sh.getRange(1, 1, 1, CAB_USUARIOS.length).setValues([CAB_USUARIOS])
+    .setFontWeight('bold').setBackground('#0f2a17').setFontColor('#ffffff');
+  if (sh.getLastRow() === 0) {
+    cab();
+    sh.setFrozenRows(1);
+    sh.getRange(2, 2, sh.getMaxRows() - 1, 2).setNumberFormat('@');
+    sh.setColumnWidth(3, 260);
+  } else if (String(sh.getRange(1, CAB_USUARIOS.length).getValue()).trim() !== CAB_USUARIOS[CAB_USUARIOS.length - 1]) {
+    cab();
+  }
+  const ac = aba_n_(ABA_ACESSOS);
+  if (ac.getLastRow() === 0) {
+    ac.getRange(1, 1, 1, 3).setValues([['Data/hora', 'Usuário', 'Ação']]).setFontWeight('bold').setBackground('#475569').setFontColor('#ffffff');
+    ac.setFrozenRows(1);
+  }
+}
+
+/**
+ * Lê os usuários. Coluna "Módulos": ids separados por vírgula (pss, orcamento) ou "todos".
+ * Vazia = só Processo Seletivo (usuários criados antes da versão modular).
+ * Se ninguém estiver marcado como Administrador, o primeiro usuário ativo da lista é tratado como administrador.
+ */
+function lerUsuarios_() {
+  const sh = aba_n_(ABA_USUARIOS);
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const ids = MODULOS.map(m => m.id);
+  const lista = sh.getRange(2, 1, n - 1, CAB_USUARIOS.length).getValues().map((r, i) => {
+    const txtMod = String(r[4] || '').trim().toLowerCase();
+    let modulos;
+    if (!txtMod) modulos = ['pss'];
+    else if (txtMod === 'todos' || txtMod === '*') modulos = ids.slice();
+    else modulos = txtMod.split(/[,;\s]+/).map(s => s.trim()).filter(s => ids.indexOf(s) >= 0);
+    const adm = String(r[5] || '').trim().toLowerCase();
+    return {
+      _linha: i + 2, nome: String(r[0]).trim(), login: String(r[1]).trim().toLowerCase(), senha: String(r[2] || ''),
+      ativo: String(r[3]).trim() !== 'Não', modulos: modulos, admin: adm === 'sim', adminExplicito: adm === 'sim'
+    };
+  }).filter(u => u.login);
+  if (!lista.some(u => u.admin && u.ativo)) {
+    const primeiro = lista.find(u => u.ativo);
+    if (primeiro) primeiro.admin = true;
+  }
   return lista;
 }
 
-function abrirInicio(){
-  MOD = null;
-  const lista = modulosDoUsuario();
-  $('marca-sub').textContent = SISTEMA.nome;
-  $('menu').innerHTML = '<div class="menu-titulo">Módulos</div>' +
-    lista.map(m => `<a onclick="abrirModulo('${m.id}')">${m.icone||IC.modulos}${esc(m.nome)}</a>`).join('');
-  $('topo-extra').innerHTML = '';
-  $('titulo-tela').textContent = 'Módulos';
-  $('sub-tela').textContent = 'Escolha o módulo em que deseja trabalhar';
-  $('pagina').innerHTML = lista.length ? `<div class="mod-grade">${lista.map(m => `
-      <button class="card mod-card" onclick="abrirModulo('${m.id}')">
-        <span class="mod-ic">${m.icone||IC.modulos}</span>
-        <b>${esc(m.nome)}</b><span>${esc(m.descricao||'')}</span>
-      </button>`).join('')}</div>`
-    : '<div class="card"><div class="vazio">Seu usuário ainda não tem acesso a nenhum módulo. Procure o administrador do sistema.</div></div>';
-  $('sidebar').classList.remove('aberta');
-  guardar('sis_modulo', '');
+function logNucleo_(acao, detalhes) {
+  try { aba_n_(ABA_ACESSOS).appendRow([new Date(), usuario_(), acao + (detalhes ? ' — ' + detalhes : '')]); } catch (e) {}
 }
 
-let NAV_FEITA = false;
-function abrirModulo(id){
-  const def = MODULOS_JS[id];
-  if (!def || !modulosDoUsuario().some(m => m.id === id)) { toast('Você não tem acesso a este módulo.', 'erro'); abrirInicio(); return; }
-  MOD = id;
-  guardar('sis_modulo', id);
-  $('marca-sub').textContent = def.nome;
-  const varios = modulosDoUsuario().length > 1;
-  $('menu').innerHTML = def.menu.map(it => it.grupo
-      ? `<div class="menu-titulo">${esc(it.grupo)}</div>`
-      : `<a data-tela="${it.tela}">${it.icone||''}${esc(it.rotulo)}</a>`).join('') +
-    `<div class="menu-titulo">Sistema</div>` +
-    `<a id="link-planilha" target="_blank" style="display:none">${IC.planilha}Abrir planilha</a>` +
-    (varios ? `<a onclick="abrirInicio()">${IC.modulos}Trocar de módulo</a>` : '');
-  $('menu').querySelectorAll('a[data-tela]').forEach(a => a.addEventListener('click', () => {
-    if (def.aoClicarMenu && def.aoClicarMenu(a.dataset.tela) === false) return;
-    ir(a.dataset.tela);
-  }));
-  $('topo-extra').innerHTML = def.topo || '';
-  $('pagina').innerHTML = def.html;
-  $('titulo-tela').textContent = def.nome;
-  $('sub-tela').textContent = '';
-  $('sidebar').classList.remove('aberta');
-  NAV_FEITA = false;
-  carregando(true);
-  Promise.resolve(def.abrir ? def.abrir() : null)
-    .then(() => { carregando(false); if (!NAV_FEITA && MOD === id) ir(def.inicial); })
-    .catch(erro);
+function usuario_() {
+  if (USUARIO_ATUAL) return USUARIO_ATUAL;
+  try { return Session.getActiveUser().getEmail() || 'usuário'; } catch (e) { return 'usuário'; }
 }
 
-function definirPlanilha(url){
-  const a = $('link-planilha'); if (!a) return;
-  if (url) { a.href = url; a.style.display = ''; } else a.style.display = 'none';
-}
-
-function telaAtiva(){ const el = document.querySelector('#pagina .tela.ativa'); return el ? el.id.replace('tela-','') : (MOD ? MODULOS_JS[MOD].inicial : ''); }
-function ir(tela){
-  const def = MODULOS_JS[MOD]; if (!def) return;
-  const t = def.telas[tela]; if (!t || !$('tela-'+tela)) return;
-  NAV_FEITA = true;
-  document.querySelectorAll('#pagina .tela').forEach(s => s.classList.remove('ativa'));
-  $('tela-'+tela).classList.add('ativa');
-  document.querySelectorAll('#menu a[data-tela]').forEach(a => a.classList.toggle('ativo', a.dataset.tela===tela));
-  $('titulo-tela').textContent = t.titulo;
-  $('sub-tela').textContent = t.sub || '';
-  $('sidebar').classList.remove('aberta');
-  if (t.render) t.render();
-  window.scrollTo(0,0);
-}
-
-/* ======================= LOGIN E SESSÃO ======================= */
-function iniciarSistema(){
-  $('l-titulo').textContent = SISTEMA.nome;
-  $('modal').addEventListener('click', e => { if (e.target.id==='modal') fecharModal(); });
-  document.addEventListener('keydown', e => { if (e.key==='Escape') fecharModal(); });
-  if (!TOKEN) { mostrarLogin(); return; }
-  carregando(true);
-  rpc('sessao').then(s => { carregando(false); aplicarSessao(s); }).catch(erro);
-}
-function aplicarSessao(s){
-  SESSAO.usuario = s.usuario; SESSAO.modulos = s.modulos || []; SESSAO.todosModulos = s.todosModulos || [];
-  $('usuario').innerHTML = `${esc(s.usuario.nome)}<br><small>${esc(s.usuario.login)}${s.usuario.admin?' · administrador':''}</small><br><span class="sair" onclick="sairApp()">Sair</span>`;
-  const lista = modulosDoUsuario();
-  const salvo = lerGuardado('sis_modulo');
-  if (salvo && lista.some(m => m.id === salvo)) abrirModulo(salvo);
-  else if (lista.length === 1) abrirModulo(lista[0].id);
-  else abrirInicio();
-}
-function mostrarLogin(msg){
-  carregando(false);
-  TOKEN = ''; try { sessionStorage.removeItem('pss_tk'); } catch(e) {}
-  $('l-msg').textContent = msg || '';
-  $('login').classList.add('on');
-  setTimeout(() => $('l-user').focus(), 50);
-}
-function fazerLogin(){
-  const u = $('l-user').value.trim(), p = $('l-senha').value;
-  if (!u || !p) { $('l-msg').textContent = 'Informe usuário e senha.'; return; }
-  $('l-btn').disabled = true; $('l-msg').textContent = '';
-  rpc('entrar', u, p).then(r => {
-    TOKEN = r.token; try { sessionStorage.setItem('pss_tk', TOKEN); } catch(e) {}
-    $('l-senha').value = ''; $('l-btn').disabled = false;
-    $('login').classList.remove('on');
-    aplicarSessao(r);
-  }).catch(e => { $('l-btn').disabled = false; $('l-msg').textContent = String(e && e.message || e).replace(/^Error:\s*/,''); });
-}
-function sairApp(){
-  rpc('sair').catch(()=>{});
-  MOD = null; $('pagina').innerHTML = ''; $('menu').innerHTML = '';
-  mostrarLogin('Você saiu do sistema.');
-}
-
-/* ======================= MÓDULO ADMINISTRAÇÃO (usuários e permissões) ======================= */
-const ADM = { usuarios: [] };
-registrarModulo({
-  id: 'admin', nome: 'Administração', descricao: 'Usuários do sistema e acesso a cada módulo', icone: IC.cadeado,
-  html: `<section class="tela" id="tela-usuarios">
-      <div class="aviso">Cada usuário só vê os módulos marcados para ele. Administradores também acessam esta tela. A senha fica gravada cifrada na planilha.</div>
-      <div class="card">
-        <div class="card-cab"><span style="color:var(--muted)" id="adm-cont"></span><button class="btn btn-pri" onclick="admForm()">+ Novo usuário</button></div>
-        <div class="tab-wrap"><table class="tab"><thead><tr><th>Nome</th><th>Login</th><th>Módulos</th><th>Perfil</th><th>Situação</th><th></th></tr></thead><tbody id="tb-usuarios"></tbody></table></div>
-      </div></section>`,
-  menu: [{grupo:'Administração'}, {tela:'usuarios', rotulo:'Usuários e permissões', icone: IC.usuarios}],
-  telas: { usuarios: { titulo:'Usuários e permissões', sub:'Quem acessa o sistema e quais módulos cada pessoa pode usar', render: admRender } },
-  inicial: 'usuarios',
-  abrir: () => rpc('listarUsuarios').then(l => { ADM.usuarios = l; })
-});
-function nomeModulo(id){ const m = SESSAO.todosModulos.find(x => x.id === id); return m ? m.nome : id; }
-function admRender(){
-  const L = ADM.usuarios.slice().sort((a,b) => norm(a.nome).localeCompare(norm(b.nome)));
-  $('adm-cont').textContent = `${L.length} usuário(s)`;
-  $('tb-usuarios').innerHTML = L.length ? L.map(u => `<tr>
-    <td><b>${esc(u.nome)}</b></td><td>${esc(u.login)}</td>
-    <td>${u.modulos.length ? u.modulos.map(m => `<span class="badge b-azul" style="margin:2px">${esc(nomeModulo(m))}</span>`).join('') : '<small style="color:var(--muted)">nenhum</small>'}</td>
-    <td>${u.admin ? '<span class="badge b-ok">Administrador</span>' + (u.adminExplicito ? '' : '<br><small style="color:var(--muted)">provisório (primeiro da lista)</small>') : '<span class="badge b-cinza">Usuário</span>'}</td>
-    <td>${u.ativo ? '<span class="badge b-ok">Ativo</span>' : '<span class="badge b-elim">Inativo</span>'}</td>
-    <td><div class="acoes"><button class="ib" title="Editar" onclick="admForm('${esc(u.login)}')">${IC.edit}</button>
-      <button class="ib perigo" title="Excluir" onclick="admExcluir('${esc(u.login)}')">${IC.lixo}</button></div></td></tr>`).join('')
-    : '<tr><td colspan="6" class="vazio">Nenhum usuário.</td></tr>';
-}
-function admForm(login){
-  const u = login ? ADM.usuarios.find(x => x.login === login) : { nome:'', login:'', ativo:true, admin:false, modulos:[] };
-  if (!u) return;
-  abrirModal(login ? 'Editar usuário' : 'Novo usuário', `
-    <div class="linha c2">
-      <div class="campo"><label class="rot">Nome <span class="obrig">*</span></label><input class="inp" id="u-nome" value="${esc(u.nome)}"></div>
-      <div class="campo"><label class="rot">Login <span class="obrig">*</span></label><input class="inp" id="u-login" value="${esc(u.login)}" placeholder="ex.: maria.silva" autocomplete="off"></div>
-    </div>
-    <div class="campo"><label class="rot">${login ? 'Nova senha' : 'Senha <span class="obrig">*</span>'}</label><input class="inp" id="u-senha" type="password" autocomplete="new-password" placeholder="${login ? 'Deixe em branco para manter a atual' : 'Mínimo de 6 caracteres'}"></div>
-    <p class="rot" style="margin-top:6px">Módulos que pode acessar</p>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-      ${SESSAO.todosModulos.map(m => `<label class="chk"><input type="checkbox" class="u-mod" value="${m.id}" ${u.modulos.indexOf(m.id)>=0?'checked':''}> <b>${esc(m.nome)}</b> <small style="color:var(--muted)">— ${esc(m.descricao)}</small></label>`).join('')}
-    </div>
-    <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="u-admin" ${u.admin?'checked':''}> Administrador (gerencia usuários e permissões)</label><br>
-    <label class="chk"><input type="checkbox" id="u-ativo" ${u.ativo?'checked':''}> Usuário ativo</label>`,
-    [['Cancelar','btn-sec','fecharModal()'], ['Salvar','btn-pri',`admSalvar('${esc(login||'')}')`]]);
-}
-function admSalvar(original){
-  const d = { original, nome: $('u-nome').value, login: $('u-login').value, senha: $('u-senha').value,
-    admin: $('u-admin').checked, ativo: $('u-ativo').checked,
-    modulos: Array.from(document.querySelectorAll('.u-mod:checked')).map(c => c.value) };
-  carregando(true);
-  rpc('salvarUsuario', d).then(l => { ADM.usuarios = l; fecharModal(); admRender(); carregando(false); toast('Usuário salvo', 'ok'); }).catch(erro);
-}
-function admExcluir(login){
-  abrirModal('Excluir usuário', `<p>Excluir o usuário <b>${esc(login)}</b>? Para apenas bloquear o acesso, edite e desmarque "Usuário ativo".</p>`,
-    [['Cancelar','btn-sec','fecharModal()'], ['Excluir','btn-perigo',`admConfirmarExcluir('${esc(login)}')`]]);
-}
-function admConfirmarExcluir(login){
-  fecharModal(); carregando(true);
-  rpc('excluirUsuario', login).then(l => { ADM.usuarios = l; admRender(); carregando(false); toast('Usuário excluído'); }).catch(erro);
+function hash_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
 }
